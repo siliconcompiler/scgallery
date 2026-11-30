@@ -1,6 +1,6 @@
 set clk_io_pct 0.2
 
-set clk_period 1.04
+set clk_period 1.09
 set clk_port [get_ports wb_clk_i]
 create_clock -name wb_clk_i -period $clk_period $clk_port
 set non_clock_inputs [lsearch -inline -all -not -exact [all_inputs] $clk_port]

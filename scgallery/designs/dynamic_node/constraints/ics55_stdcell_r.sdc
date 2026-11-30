@@ -1,4 +1,4 @@
-set clk_period 4.1
+set clk_period 4.28
 set clk_io_pct 0.2
 
 set clk_port [get_ports clk]
