@@ -24,7 +24,7 @@ foreach reg [all_registers -cells] {
     set name [get_full_name $reg]
     foreach pattern {sched_last* *.cfg_rows* *soft_bitstream.loader*global_row*
                      *soft_bitstream.cfg_inst*row*} {
-        if { [string match $pattern $name] } {
+        if {[string match $pattern $name]} {
             lappend cfg_rows $reg
             break
         }

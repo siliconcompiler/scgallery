@@ -19,7 +19,7 @@ set cfg_regs [list]
 foreach reg [all_registers -cells] {
     set name [get_full_name $reg]
     foreach pattern {*soft_bitstream.* cfg_frame* sched_last* *.cfg_rows*} {
-        if { [string match $pattern $name] } {
+        if {[string match $pattern $name]} {
             lappend cfg_regs $reg
             break
         }

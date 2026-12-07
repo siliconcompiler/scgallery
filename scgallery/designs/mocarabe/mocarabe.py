@@ -23,14 +23,13 @@ The design has two timing modes:
              configuration storage is static.
 
 Each mode reads the target's SDC (clock and I/O constraints) plus its own file in
-constraints/modes. Every timing scenario of the target runs in run mode, and its setup
-and hold checks are repeated in config mode by a copy named <scenario>_config.
+constraints/modes. Every timing scenario of the target runs in run mode, and a copy
+named <scenario>_config, with the same checks, runs in config mode.
 '''
 
 from scgallery import GalleryDesign
 from siliconcompiler import ASIC
 from siliconcompiler.targets import asap7_demo
-from siliconcompiler.tools.yosys.syn_asic import ASICSynthesis
 
 
 class MocarabeDesign(GalleryDesign):
@@ -80,8 +79,8 @@ class MocarabeDesign(GalleryDesign):
         '''
         Creates the run and config timing modes and puts the target's scenarios in them.
 
-        The target's scenarios run in run mode. Each one that checks setup or hold gets a
-        copy, <scenario>_config, that repeats those checks in config mode.
+        The target's scenarios run in run mode, and each gets a copy, <scenario>_config,
+        that repeats its checks in config mode.
         '''
         timing = project.constraint.timing
         for mode in self.MODES:
