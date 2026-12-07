@@ -1,11 +1,11 @@
-# Loop cuts for the FABulous fabric, shared by the timing modes.
+# Loop cuts for the FABulous fabric, used by the run mode.
 #
 # The fabric's routing has combinational loops everywhere: a route can leave a
 # switch matrix and come back to it through the neighbouring tiles or the
 # turns at the fabric's edges. Left alone, the timer breaks each loop at a
 # connection of its own choosing, and the paths that are left wind through the
-# fabric thousands of cells deep. The modes cut the loops themselves, at named
-# connections, which bounds the paths.
+# fabric thousands of cells deep. The run mode cuts the loops itself, at
+# named connections, which bounds the paths.
 #
 # Synthesis keeps the fabric's multiplexer primitives (cus_mux*) and its LUT
 # BELs (LUT4c_frame_config_dffesr) as hierarchy. Each kept instance is a unit,
@@ -33,8 +33,8 @@
 #     on its own, but with both loaded OpenSTA reports garbage slews and slacks
 #     (around 1e33, -inf and nan) in their scenes.
 #   - an arc of every loop OpenSTA finds itself, mostly inside the
-#     multiplexers, in every mode. OpenSTA levelizes the netlist without these
-#     cuts, so it still finds the loops and disables an arc of each.
+#     multiplexers. OpenSTA levelizes the netlist without these cuts, so it
+#     still finds the loops and disables an arc of each.
 #
 # A cut disables the load pins of the connection. The driving pin becomes a
 # path endpoint and the outputs of the unit it feeds become path startpoints,
@@ -128,19 +128,6 @@ proc fabulous::cell_units { } {
         dict set cell_units [get_full_name $cell] register
     }
     return $cell_units
-}
-
-# Takes every unit out of timing, for modes that do not time the fabric.
-proc fabulous::disable_units { } {
-    variable cells
-    set unit_cells []
-    dict for { name unit } [fabulous::cell_units] {
-        if { $unit ne "" && $unit ne "register" } {
-            lappend unit_cells [dict get $cells $name]
-        }
-    }
-    puts "fabulous: disabling [llength $unit_cells] cells of the fabric's units"
-    set_disable_timing $unit_cells
 }
 
 # The loads of a pin, as a list of load pins and their units, following

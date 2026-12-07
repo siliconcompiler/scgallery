@@ -1,8 +1,8 @@
 # FABulous design: status as of 2026-12-07
 
-Work in progress. The design synthesizes and times on all eight targets, but place and route
-has not finished on any of them, and its clock periods need re-tightening, so it is not in the
-gallery CI. This note is for whoever picks it up next.
+Work in progress. nangate45 and asap7 go through the whole flow; the other six targets have
+stale clock periods and have not been placed and routed. Not in the gallery CI yet. This note is
+for whoever picks it up next.
 
 ## What is here
 
@@ -10,56 +10,63 @@ gallery CI. This note is for whoever picks it up next.
   on the west edge, the template's N/S terminators and a small static east terminator
   (`E_term_single`, written by the generator). `pickle/generate_pickle.py` regenerates it
   byte for byte (`pip install FABulous-FPGA`, yosys on PATH).
-- `fabulous.py`: synthesis keeps the `cus_mux*` primitives, the LUT BELs and the LUT4AB/W_IO
-  tiles as hierarchy, and uses yosys's own frontend (slang names a module per instance, which
-  defeats `preserve_modules`). The resizer does not clone gates or swap pins. OpenSTA tasks time
-  the `run` mode.
-- `constraints/modes/`: `fabric.sdc` cuts the routing's combinational loops at named
-  connections (ranked units; see its header), `run.sdc` cuts the connections that go down in
-  rank and budgets each cut, `config.sdc` disables the fabric and times frame writes into the
-  configuration latches.
-- `constraints/*.sdc`: periods are 0% minimums from synthesis timing, one stock ABC run per
-  target, **but stale**: they were computed before the LUT's own `inst_cus_mux161` became a unit
-  of its own, which left `run` cutting 3,861 connections instead of 4,365. At the current periods
-  synthesis timing now shows -0.66 ns on nangate45 (2.75 ns) and -638 ps on asap7 (2,380 ps).
-  Re-run the tighten-clock skill with `-time_resets` (so it keeps the design's `run` mode) on all
-  eight targets.
+- `fabulous.py`:
+  - synthesis keeps the `cus_mux*` primitives, the LUT BELs and the LUT4AB/W_IO tiles as
+    hierarchy, and uses yosys's own frontend (slang names a module per instance, which defeats
+    `preserve_modules`);
+  - place and route follows FABulous's own tile flow: no timing-driven global placement, and
+    `cts.repair_timing` skips setup, hold, WNS repair and power recovery. Design rule repair still
+    runs (`place.repair_design`, and DRV repair in `cts.repair_timing`);
+  - the resizer does not clone gates or swap pins (either would move a connection off a cut pin);
+  - one timing mode, `run`, which OpenSTA tasks time too.
+- `constraints/modes/fabric.sdc` cuts the routing's combinational loops at named connections
+  (ranked units; see its header). `run.sdc` cuts the connections that go down in rank, budgets
+  each cut, and times frame writes into the configuration latches.
+- `constraints/*.sdc`: periods are 0% minimums from synthesis timing in `run` mode, one stock ABC
+  run per target. Only nangate45 (3.41 ns) and asap7 (3,020 ps) are current; the other six were
+  computed before a change to the cut sets and are too tight. Re-run the tighten-clock skill with
+  `-time_resets` (so it keeps the design's `run` mode).
 
 ## Where it stands
 
-| Step | nangate45 | asap7 |
+Full flow, sum of task times, on a machine shared with other jobs:
+
+| | nangate45 | asap7 |
 | --- | --- | --- |
-| synthesis | 46 s | 76 s |
-| synthesis.timing | 125 s | 235 s |
-| floorplan.init | 114 s, timing sane (`run` -0.47 ns, `config` +1.21 ns) | 193 s |
-| floorplan.pin_placement | 89 s | 206 s |
-| place.global | stopped by hand after 37 min, in its 2nd timing-driven repair pass | not reached |
+| runtime | 8.2 min | 19.4 min |
+| setup / hold slack after routing | +0.077 / +0.058 ns | +0.101 / +0.031 ns |
+| DRC errors | 0 | 0 |
+| design rule violations | 9 (max cap, up to 6 fF over) | 1,813 (max slew), mostly the configuration latches' D pins on the frame data nets (474 ps against 320 ps) |
+| registers | 6,382 | 6,382 |
 
-Wall times are loose (shared machine). For scale, mocarabe (92k cells, no loops) spends 110 s in
-`place.global` on nangate45.
+For scale: with timing-driven placement and repair on, nangate45 sat in `place.global` for 37
+minutes before it was stopped.
 
-## Why it is slow
+`cleanup.clean` removes the configuration latches' unused QN copies (FABulous's behavioural
+`config_latch` infers one latch per output): 10,206 latches after synthesis, 5,886 after.
 
-Every buffer the resizer puts on a looped net makes OpenSTA relevelize the whole design and
-recompute every delay: 2.2-10 s per buffer on this netlist, against 1-15 ms on a net outside the
-loops. `Levelize::deleteEdgeBefore` forces a full `findLevels` when the deleted edge is on any
-recorded loop, which on a fabric is nearly every routing wire, and `findLevels` calls
-`delaysInvalid()`. Upstream: [OpenROAD#11587](https://github.com/The-OpenROAD-Project/OpenROAD/issues/11587)
-(open). Batching edits before a timing query amortizes it (six buffers, one query: 2.4 s against
-14.6 s).
+## Choices made because of tool defects
 
-## Other OpenSTA limits hit (unfiled)
+- **No timing-driven placement or timing repair.** Every buffer on a looped net makes OpenSTA
+  relevelize the whole design and recompute every delay: 2.2-10 s per buffer here, against
+  1-15 ms on a net outside the loops (`Levelize::deleteEdgeBefore` forces `findLevels` for any edge
+  on a recorded loop; `findLevels` calls `delaysInvalid()`). Upstream:
+  [OpenROAD#11587](https://github.com/The-OpenROAD-Project/OpenROAD/issues/11587) (open).
+- **No power recovery.** `repair_timing -recover_power` segfaults in
+  `rsz::RecoverPower::recoverPower()` on this design (OpenROAD 26Q4-2499), with or without the
+  pin swap and gate cloning skips. Unfiled.
+- **One timing mode.** Two modes whose `set_disable_timing` differ give garbage slews and slacks
+  (1e31-1e34, inf, nan): first a second run mode cutting the other direction
+  (`fabulous::cut_loops up 1`), then a config mode that disabled the fabric, which only showed up
+  in the full flow's design rule reports. Unfiled.
+- **What stays untimed:** the connections `run` cuts (the southward and westward hops and the
+  turns at the edges), and the arcs OpenSTA cuts itself: it levelizes without the SDC's cuts, so it
+  breaks the loops again and leaves about 2,400 multiplexer arcs untimed. Unfiled.
 
-- Levelization ignores `set_disable_timing`, so OpenSTA breaks the loops again on its own and
-  leaves those arcs (about 2,400 here) untimed in every mode.
-- Two modes that differ in `set_disable_timing` give garbage slews and slacks (1e31, -inf, nan),
-  each mode alone is fine. That blocked a second run mode cutting the other direction
-  (`fabulous::cut_loops up 1`), which would time the connections `run` cuts.
-
-These, and the relevelization cost, are written up in the maintainer's planning notes
-(`opensta/sdc-loop-cuts-ignore-disable-timing.md`, `opensta/mcmm-disable-timing-garbage-slews.md`,
-`opensta/levelize-incremental-loop-edge-delete.md`, `opensta/levelize-relevel-drops-delays.md`,
-`openroad/timing-repair-loop-relevelize.md`).
+These are written up in the maintainer's planning notes (`opensta/sdc-loop-cuts-ignore-disable-timing.md`,
+`opensta/mcmm-disable-timing-garbage-slews.md`, `opensta/levelize-incremental-loop-edge-delete.md`,
+`opensta/levelize-relevel-drops-delays.md`, `openroad/timing-repair-loop-relevelize.md`, and the
+OpenROAD inbox for the power recovery crash).
 
 ## How the FABulous team gets a working design
 
@@ -75,26 +82,21 @@ whole:
 3. **Timing is characterized, not signed off**: per-PIP and per-BEL delays from each tile's
    netlist or SPEF go into nextpnr's timing model, and user designs are timed there.
 
-## Next steps to try
+## Next steps
 
-1. **Mirror FABulous in the flat flow.** Turn off timing-driven global placement
-   (`OpenROADGPLParameter.set_openroad_gpltimingdriven(False)`) and keep the resizer off the
-   fabric's routing (`set_openroad_rszskipbuffering(True)` for repair_timing; repair_design's
-   slew/cap buffering has no skip knob, so it may need the flow changed or `place.repair_design`
-   dropped for this design). Measure end to end on nangate45 and asap7; the CI design jobs time out
-   at 120 minutes and should be well under that.
-2. **If that is not enough, go hierarchical**: harden LUT4AB and W_IO as macros and place them in
-   the top level, as FABulous does.
-3. **Once OpenSTA is fixed**: bring back the second run mode, and drop whatever step 1 turned off.
-4. **Smaller follow-ups**: FABulous's behavioural `config_latch` infers a latch per output (Q and
-   QN), so 5,103 configuration bits take 10,206 latches; yosys `opt_hier` cuts that to 7,542, but
-   SC only runs it when `flatten` is not `flatten`.
+1. **The other six targets**: re-tighten their periods, then run each through the flow.
+2. **asap7's frame data slews**: the frame data nets fan out to every configuration latch in a
+   row; try a slew margin in `place.repair_design` (`OpenROADRSZDRVParameter`) or a post-route
+   design rule repair.
+3. **Add it to CI**: `fabulous` entries in `.github/workflows/config/gallery_designs.json` in the
+   siliconcompiler repo (the gallery workflows read the matrix from there).
+4. **Once OpenSTA and OpenROAD are fixed**: timing-driven placement, timing repair and power
+   recovery back on, and a second run mode cutting the other direction.
+5. **If the flat flow stops being enough**: harden LUT4AB and W_IO as macros and place them in the
+   top level, as FABulous does.
 
 ## Reproducing
 
 ```
 PATH=$HOME/.local/bin:$PATH sc-gallery -design fabulous -target freepdk45_nangate45
 ```
-
-To put it in CI, add `fabulous` entries to `.github/workflows/config/gallery_designs.json` in the
-siliconcompiler repo (the gallery workflows read the matrix from there).
