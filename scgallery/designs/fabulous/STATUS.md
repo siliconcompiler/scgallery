@@ -2,8 +2,9 @@
 
 Work in progress. In a CI run of just this design, seven of the eight targets finished in 14-49
 minutes, well inside the 2 hour job timeout; gt2n ran out of memory in detailed routing and stays
-out of the CI matrix (see "CI"). Setup is met on asap7 only; the other periods have not been
-loosened yet. This note is for whoever picks it up next.
+out of the CI matrix (see "CI"). Setup was met on asap7 only; the other periods have since been
+loosened by that run's setup misses, without a second run. This note is for whoever picks it up
+next.
 
 ## What is here
 
@@ -24,10 +25,11 @@ loosened yet. This note is for whoever picks it up next.
 - `constraints/modes/fabric.sdc` cuts the routing's combinational loops at named connections
   (ranked units; see its header). `run.sdc` cuts the connections that go down in rank, budgets
   each cut, and times frame writes into the configuration latches.
-- `constraints/*.sdc`: periods are 0% minimums from synthesis timing in `run` mode, one stock ABC
-  run per target, all computed with the current cut sets (the tighten-clock skill with
+- `constraints/*.sdc`: periods started as 0% minimums from synthesis timing in `run` mode, one
+  stock ABC run per target, with the current cut sets (the tighten-clock skill with
   `-time_resets`, so it keeps the design's `run` mode). With timing repair off, routing adds delay
-  nothing recovers, so most targets miss setup at these periods (below).
+  nothing recovers, so six targets missed setup in CI and were then loosened (below). asap7
+  (3,020 ps) and gt2n (1,810 ps) are still the synthesis minimums.
 
 ## CI
 
@@ -64,10 +66,10 @@ form the other out-of-memory targets use:
   whatever the placement gives, so it moves between OpenROAD builds: against the local runs
   below (OpenROAD 26Q4-2499), nangate45 went from +0.08 to -0.92, ihp130 from -2.5 to -8.1 and
   gf180 7t from -25.9 to -14.1.
-- **Periods not loosened yet.** The gallery's correction, adding |WNS| / (1 - clk_io_pct) to the
-  period, gives from this run: nangate45 4.57, ics55 14.0, gf180 7t 67.3, ihp130 19.0, sky130hd
-  99.1, gf180 9t 68.8; asap7 meets. Given the swings above, the next OpenROAD build may miss
-  again.
+- **Periods loosened after this run** (the table shows the periods it ran with): adding
+  |WNS| / (1 - clk_io_pct) to the period gives nangate45 4.57, ics55 14.0, gf180 7t 67.3, ihp130
+  19.0, sky130hd 99.1 and gf180 9t 68.8, now in the SDCs; asap7 met. Not re-run. Given the swings
+  above, the next OpenROAD build may miss again.
 - **gt2n**: SiliconCompiler stopped `route.detailed` at 99.1% memory, 10 minutes into the job.
   Locally it peaked at 22 GB and still had about 3,200 routing violations after its second
   optimization pass.
@@ -140,8 +142,7 @@ whole:
 
 ## Next steps
 
-1. **Periods and the CI matrix**: decide on the loosened periods (under "CI"). Once this design
-   is on scgallery's main, add its eight entries to `.github/workflows/config/gallery_designs.json`
+1. **The CI matrix**: once this design is on scgallery's main, add its eight entries to `.github/workflows/config/gallery_designs.json`
    in the siliconcompiler repo (the gallery workflows read the matrix from there), with gt2n
    skipped as shown under "CI".
 2. **asap7's frame data slews**: the frame data nets fan out to every configuration latch in a
