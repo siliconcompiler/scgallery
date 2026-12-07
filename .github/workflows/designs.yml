@@ -28,6 +28,13 @@ on:
           - all
           - default
           - tiny
+      designs:
+        required: false
+        type: string
+        default: ''
+        description: >-
+          only run these designs (space separated), on every target they
+          support; overrides run and leaves the montage alone
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.sc-ref }}-${{ inputs.lambdapdk-ref }}
@@ -57,12 +64,15 @@ jobs:
       scgallery-ref: ${{ github.ref }}
       fail-fast: false
       run: ${{ inputs.run }}
+      designs: ${{ inputs.designs }}
       timeout: ${{ fromJson(inputs.timeout) }}
     secrets: inherit
 
   update_montage:
     name: Merge image artifacts
-    if: always() && !failure() && !cancelled()
+    # A run of selected designs would leave every other design out of the
+    # montage.
+    if: always() && !failure() && !cancelled() && inputs.designs == ''
     needs: designs
 
     # Cap for montage.yml: it pushes bot/montage, opens the PR, and reads this

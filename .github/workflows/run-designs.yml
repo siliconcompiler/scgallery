@@ -31,6 +31,13 @@ on:
         type: string
         default: default
         description: types of designs to run
+      designs:
+        required: false
+        type: string
+        default: ''
+        description: >-
+          space separated designs to run on every target they support,
+          instead of the matrix run selects
       timeout:
         required: false
         type: number
@@ -77,7 +84,7 @@ jobs:
       # The design matrix is kept in siliconcompiler, not here; read it at the
       # same ref the run builds siliconcompiler from.
       - name: Get design matrix config
-        if: inputs.run == 'default'
+        if: inputs.run == 'default' && inputs.designs == ''
         uses: actions/checkout@v7
         with:
           repository: siliconcompiler/siliconcompiler
@@ -87,7 +94,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Cache pip
-        if: inputs.run != 'default'
+        if: inputs.run != 'default' || inputs.designs != ''
         uses: actions/cache@v6
         with:
           path: ~/.cache/pip
@@ -95,14 +102,29 @@ jobs:
           restore-keys: pip-${{ runner.os }}-matrix-
 
       - name: Generate run matrix
-        if: inputs.run != 'default'
+        if: inputs.run != 'default' || inputs.designs != ''
+        env:
+          DESIGNS: ${{ inputs.designs }}
         run: |
+          # Validate against an allowlist so the input can't inject shell or
+          # expand globs below.
+          case "$DESIGNS" in
+            *[!A-Za-z0-9_\ ]*) echo "Unsupported designs: $DESIGNS" >&2; exit 1 ;;
+          esac
+
           python3 -m venv .venv
           . .venv/bin/activate
 
           pip3 install .
 
-          if ${{ inputs.run == 'all' }}; then
+          if [ -n "$DESIGNS" ]; then
+            # Selected designs, on every target they support
+            args=()
+            for design in $DESIGNS; do
+              args+=(-design "$design")
+            done
+            sc-gallery "${args[@]}" -json $RUNNER_TEMP/designs.json
+          elif ${{ inputs.run == 'all' }}; then
             # Full matrix
             sc-gallery -json $RUNNER_TEMP/designs.json
           else
@@ -115,13 +137,14 @@ jobs:
         env:
           MATRIX_FLAG: ${{ inputs.matrix-flag }}
           RUN: ${{ inputs.run }}
+          DESIGNS: ${{ inputs.designs }}
         run: |
           # Validate against an allowlist so the input can't inject shell.
           case "$MATRIX_FLAG" in
             --github|--github_large) ;;
             *) echo "Unsupported matrix-flag: $MATRIX_FLAG" >&2; exit 1 ;;
           esac
-          if [ "$RUN" = default ]; then
+          if [ "$RUN" = default ] && [ -z "$DESIGNS" ]; then
             config=$GITHUB_WORKSPACE/matrix-config/.github/workflows/config/gallery_designs.json
             if [ ! -f "$config" ]; then
               echo "No design matrix in siliconcompiler at this sc-ref" >&2
