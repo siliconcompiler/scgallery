@@ -71,6 +71,11 @@ Microwatt
 
 .. automodule:: scgallery.designs.microwatt.microwatt
 
+Mocarabe
+---------
+
+.. automodule:: scgallery.designs.mocarabe.mocarabe
+
 Mock ALU
 ---------
 
