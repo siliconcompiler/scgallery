@@ -1,8 +1,9 @@
 # FABulous design: status as of 2026-12-07
 
-Work in progress. nangate45 and asap7 go through the whole flow; the other six targets have
-stale clock periods and have not been placed and routed. Not in the gallery CI yet. This note is
-for whoever picks it up next.
+Work in progress. Seven of the eight targets go through the whole flow locally; gt2n was stopped
+in detailed routing. Setup is met on nangate45 and asap7 only; the clock periods of the other
+five have not been loosened yet. Not in the gallery CI matrix yet; a CI run of just this design
+decides which targets go in (see "CI"). This note is for whoever picks it up next.
 
 ## What is here
 
@@ -15,35 +16,61 @@ for whoever picks it up next.
     hierarchy, and uses yosys's own frontend (slang names a module per instance, which defeats
     `preserve_modules`);
   - place and route follows FABulous's own tile flow: no timing-driven global placement, and
-    `cts.repair_timing` skips setup, hold, WNS repair and power recovery. Design rule repair still
-    runs (`place.repair_design`, and DRV repair in `cts.repair_timing`);
+    `cts.repair_timing` skips setup, hold and WNS repair and power recovery. Design rule repair
+    still runs (`place.repair_design`, and DRV repair in `cts.repair_timing`), but nothing repairs
+    after routing;
   - the resizer does not clone gates or swap pins (either would move a connection off a cut pin);
   - one timing mode, `run`, which OpenSTA tasks time too.
 - `constraints/modes/fabric.sdc` cuts the routing's combinational loops at named connections
   (ranked units; see its header). `run.sdc` cuts the connections that go down in rank, budgets
   each cut, and times frame writes into the configuration latches.
 - `constraints/*.sdc`: periods are 0% minimums from synthesis timing in `run` mode, one stock ABC
-  run per target. Only nangate45 (3.41 ns) and asap7 (3,020 ps) are current; the other six were
-  computed before a change to the cut sets and are too tight. Re-run the tighten-clock skill with
-  `-time_resets` (so it keeps the design's `run` mode).
+  run per target, all computed with the current cut sets (the tighten-clock skill with
+  `-time_resets`, so it keeps the design's `run` mode). With timing repair off, routing adds delay
+  nothing recovers, so five targets miss setup at these periods (below).
 
 ## Where it stands
 
-Full flow, sum of task times, on a machine shared with other jobs:
+Full flow, sum of task times. nangate45 and asap7 ran on their own; the other six ran three at a
+time on a 30 GB machine that was short of memory, so their times are high. Slack and periods are
+in ns (asap7 and gt2n: ps).
 
-| | nangate45 | asap7 |
-| --- | --- | --- |
-| runtime | 8.2 min | 19.4 min |
-| setup / hold slack after routing | +0.077 / +0.058 ns | +0.101 / +0.031 ns |
-| DRC errors | 0 | 0 |
-| design rule violations | 9 (max cap, up to 6 fF over) | 1,813 (max slew), mostly the configuration latches' D pins on the frame data nets (474 ps against 320 ps) |
-| registers | 6,382 | 6,382 |
+| target | period | runtime | setup slack | hold slack | DRC | design rule violations |
+| --- | --- | --- | --- | --- | --- | --- |
+| nangate45 | 3.41 | 8.2 min | +0.077 | +0.058 | 0 | 9 max cap (up to 6 fF over) |
+| asap7 | 3,020 | 19.4 min | +101 | +31 | 0 | 1,813 max slew, mostly configuration latch D pins on the frame data nets (474 ps against 320 ps) |
+| ihp130 | 8.85 | 36.2 min | -2.52 | +0.091 | 0 | 15 max fanout |
+| ics55 | 11.1 | 40.7 min | -1.87 | +0.067 | 0 | 89 max slew, 47 max cap |
+| sky130hd | 89.8 | 49.1 min | -7.37 | +0.22 | 0 | 56 max slew, 2 max cap |
+| gf180 7t | 49.6 | 47.9 min | -25.9 | +0.35 | 0 | 181 max slew, 31 max cap |
+| gf180 9t | 37.3 | 57.4 min | -19.7 | +0.31 | 0 | 4 max cap |
+| gt2n | 1,810 | stopped | +43 (global route) | +14 (global route) | | |
+
+- **Detailed routing is most of the runtime** on the slow targets: 42 of sky130's 49 minutes (21
+  of them antenna repair), 37 of gf180 9t's 57. Synthesis takes 0.5-2 minutes, placement 2-8.
+- **gt2n**: detailed routing peaked at 22 GB and still had about 3,200 violations after its
+  second optimization pass; it was stopped there.
+- **Setup misses** run from 8% of the period (sky130) to about 50% (both gf180 libraries). On
+  gf180 7t the worst path is a long LUT chain with a fanout-39 LUT output. The gallery's usual
+  correction is to add |WNS| / (1 - clk_io_pct) to the period: sky130 99.1, ihp130 12.1, ics55
+  13.5, gf180 7t 82.0, gf180 9t 62.0. Not applied yet: the CI tool image may time differently from
+  the local tools, so take WNS from the CI run.
+- **Design rule violations** are left from routing: on gf180 7t they are switch matrix nets inside
+  a tile where one mux output fans out to many mux inputs (8.1 ns routed against a 7.0 ns limit;
+  `place.repair_design`'s estimate was under the limit).
 
 For scale: with timing-driven placement and repair on, nangate45 sat in `place.global` for 37
 minutes before it was stopped.
 
 `cleanup.clean` removes the configuration latches' unused QN copies (FABulous's behavioural
 `config_latch` infers one latch per output): 10,206 latches after synthesis, 5,886 after.
+Registers: 6,382 on every target.
+
+## CI
+
+Rule: a target goes in the CI matrix if it finishes within the gallery jobs' 2 hour timeout on the
+default GitHub runner; otherwise it stays out, with the reason recorded here. A run of just this
+design ("Run Gallery Designs", `designs: fabulous`) is pending.
 
 ## Choices made because of tool defects
 
@@ -52,9 +79,9 @@ minutes before it was stopped.
   1-15 ms on a net outside the loops (`Levelize::deleteEdgeBefore` forces `findLevels` for any edge
   on a recorded loop; `findLevels` calls `delaysInvalid()`). Upstream:
   [OpenROAD#11587](https://github.com/The-OpenROAD-Project/OpenROAD/issues/11587) (open).
-- **No power recovery.** `repair_timing -recover_power` segfaults in
-  `rsz::RecoverPower::recoverPower()` on this design (OpenROAD 26Q4-2499), with or without the
-  pin swap and gate cloning skips. Unfiled.
+- **No power recovery.** FABulous does not run it either. While the design had two timing modes,
+  `repair_timing -recover_power` segfaulted in `rsz::RecoverPower::recoverPower()` (OpenROAD
+  26Q4-2499) on the garbage slews those give (next item); with one mode it runs.
 - **One timing mode.** Two modes whose `set_disable_timing` differ give garbage slews and slacks
   (1e31-1e34, inf, nan): first a second run mode cutting the other direction
   (`fabulous::cut_loops up 1`), then a config mode that disabled the fabric, which only showed up
@@ -65,8 +92,8 @@ minutes before it was stopped.
 
 These are written up in the maintainer's planning notes (`opensta/sdc-loop-cuts-ignore-disable-timing.md`,
 `opensta/mcmm-disable-timing-garbage-slews.md`, `opensta/levelize-incremental-loop-edge-delete.md`,
-`opensta/levelize-relevel-drops-delays.md`, `openroad/timing-repair-loop-relevelize.md`, and the
-OpenROAD inbox for the power recovery crash).
+`opensta/levelize-relevel-drops-delays.md` and `openroad/timing-repair-loop-relevelize.md`; the
+power recovery crash is in the multi-mode one).
 
 ## How the FABulous team gets a working design
 
@@ -84,14 +111,16 @@ whole:
 
 ## Next steps
 
-1. **The other six targets**: re-tighten their periods, then run each through the flow.
+1. **Periods and the CI matrix**: from the CI run, loosen the periods that miss setup, add the
+   targets that finish to `.github/workflows/config/gallery_designs.json` in the siliconcompiler
+   repo (the gallery workflows read the matrix from there), and record why the others are out.
 2. **asap7's frame data slews**: the frame data nets fan out to every configuration latch in a
    row; try a slew margin in `place.repair_design` (`OpenROADRSZDRVParameter`) or a post-route
    design rule repair.
-3. **Add it to CI**: `fabulous` entries in `.github/workflows/config/gallery_designs.json` in the
-   siliconcompiler repo (the gallery workflows read the matrix from there).
-4. **Once OpenSTA and OpenROAD are fixed**: timing-driven placement, timing repair and power
-   recovery back on, and a second run mode cutting the other direction.
+3. **Post-route design rule repair** for the switch matrix fanout nets (gf180 7t, ics55, sky130).
+4. **Once OpenSTA and OpenROAD are fixed**: timing-driven placement and timing repair back on
+   (that should also close most of the setup misses), and a second run mode cutting the other
+   direction. Power recovery can go back on any time; it is off only to match FABulous.
 5. **If the flat flow stops being enough**: harden LUT4AB and W_IO as macros and place them in the
    top level, as FABulous does.
 

@@ -122,7 +122,9 @@ class FABulousDesign(GalleryDesign):
             task.set_openroad_skipsetuprepair(True)
             task.set_openroad_skipholdrepair(True)
             task.set_openroad_skipwnsrepair(True)
-            # recover_power segfaults on this design (OpenROAD 26Q4-2499)
+            # Power recovery resizes cells without inserting any, so it would be
+            # affordable, but FABulous does not run it either. (It segfaulted
+            # while the design had two timing modes, on the garbage those give.)
             task.set_openroad_skiprecoverpower(True)
         # OpenSTA times one mode, and without a mode it would read no loop cuts.
         tasks = TimingTask.find_task(project)

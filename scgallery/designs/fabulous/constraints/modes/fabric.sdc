@@ -54,12 +54,12 @@ namespace eval fabulous {
 # The unit a leaf instance belongs to, or "" for a leaf outside the units.
 # Synthesis flattens the rest of the hierarchy into names with "/" in them, so
 # a unit is found by its name, as the innermost unit in the leaf's path.
-proc fabulous::unit_of { name } {
+proc fabulous::unit_of {name} {
     set parts [split [string map {"\\/" "/"} $name] "/"]
-    for { set i [expr { [llength $parts] - 2 }] } { $i >= 0 } { incr i -1 } {
+    for {set i [expr {[llength $parts] - 2}]} {$i >= 0} {incr i -1} {
         set part [lindex $parts $i]
         set pattern {^(inst_cus_mux\d+(_\w+)?|cus_mux21_\w+|Inst_L[A-H]_LUT4c_frame_config_dffesr)$}
-        if { [regexp $pattern $part] } {
+        if {[regexp $pattern $part]} {
             return [join [lrange $parts 0 $i] "/"]
         }
     }
@@ -67,40 +67,40 @@ proc fabulous::unit_of { name } {
 }
 
 # The rank of a unit as a string that sorts in rank order.
-proc fabulous::rank { unit } {
+proc fabulous::rank {unit} {
     variable mux8_order
 
-    if { ![regexp {Tile_X(\d+)Y(\d+)_} $unit -> x y] } {
+    if {![regexp {Tile_X(\d+)Y(\d+)_} $unit -> x y]} {
         error "fabulous: no tile in unit $unit"
     }
-    set tile [expr { 100 + $x - $y }]
+    set tile [expr {100 + $x - $y}]
     set leaf [lindex [split $unit "/"] end]
 
-    if { [regexp {Inst_L([A-H])_LUT4c_frame_config_dffesr(.*)$} $unit -> bel inner] } {
+    if {[regexp {Inst_L([A-H])_LUT4c_frame_config_dffesr(.*)$} $unit -> bel inner]} {
         # The BEL's carry logic, then its input multiplexer, LUT and output
         # multiplexer.
         set step 0
         foreach { pattern order } {I0mux 1 mux161 2 _O$ 3} {
-            if { [regexp $pattern $inner] } {
+            if {[regexp $pattern $inner]} {
                 set step $order
             }
         }
-        set local [expr { 300 + 10 * ([scan $bel %c] - 65) + $step }]
-    } elseif { [regexp {Inst_MUX8LUT_frame_config_mux} $unit] } {
+        set local [expr {300 + 10 * ([scan $bel %c] - 65) + $step}]
+    } elseif {[regexp {Inst_MUX8LUT_frame_config_mux} $unit]} {
         set mux [regsub {^cus_mux21_} $leaf ""]
         set local 400
         foreach pattern $mux8_order {
-            if { [regexp $pattern $mux] } {
+            if {[regexp $pattern $mux]} {
                 break
             }
             incr local
         }
     } else {
         set wire [regsub {^inst_cus_mux\d+_} $leaf ""]
-        if { [regexp {^(J2MID|J2END|J_l_|J_SR_|J_EN_)} $wire] } {
+        if {[regexp {^(J2MID|J2END|J_l_|J_SR_|J_EN_)} $wire]} {
             # Jump wires picking up incoming wires.
             set local 100
-        } elseif { [regexp {^(L[A-H]_(I\d|SR|EN)|S\d|[AB]_[IT])$} $wire] } {
+        } elseif {[regexp {^(L[A-H]_(I\d|SR|EN)|S\d|[AB]_[IT])$} $wire]} {
             # BEL inputs: LUT, MUX8LUT and I/O.
             set local 200
         } else {
@@ -114,11 +114,11 @@ proc fabulous::rank { unit } {
 # The unit of every leaf instance: "" outside the units and "register" for a
 # register, which is a path endpoint and startpoint already and never part of
 # a loop.
-proc fabulous::cell_units { } {
+proc fabulous::cell_units {} {
     variable cells
     set cell_units [dict create]
     foreach cell [get_cells -hierarchical *] {
-        if { ![get_property $cell is_hierarchical] } {
+        if {![get_property $cell is_hierarchical]} {
             set name [get_full_name $cell]
             dict set cells $name $cell
             dict set cell_units $name [fabulous::unit_of $name]
@@ -132,28 +132,28 @@ proc fabulous::cell_units { } {
 
 # The loads of a pin, as a list of load pins and their units, following
 # through the cells outside the units (buffers and inverters on the wires).
-proc fabulous::loads { pin cell_units } {
+proc fabulous::loads {pin cell_units} {
     set loads []
     set queue [list $pin]
     set seen [dict create]
-    while { [llength $queue] > 0 } {
+    while {[llength $queue] > 0} {
         set queue [lassign $queue from]
         foreach load [get_fanout -from $from -flat -pin_levels 1 -trace_arcs all] {
-            if { [get_property $load direction] ne "input" } {
+            if {[get_property $load direction] ne "input"} {
                 continue
             }
             set cell [get_cells -quiet -of_objects $load]
-            if { [llength $cell] == 0 } {
+            if {[llength $cell] == 0} {
                 continue
             }
             set name [get_full_name $cell]
-            if { ![dict exists $cell_units $name] } {
+            if {![dict exists $cell_units $name]} {
                 continue
             }
             set unit [dict get $cell_units $name]
-            if { $unit ne "" } {
+            if {$unit ne ""} {
                 lappend loads $load $unit
-            } elseif { ![dict exists $seen $name] } {
+            } elseif {![dict exists $seen $name]} {
                 dict set seen $name 1
                 lappend queue {*}[get_pins -of_objects $cell -filter "direction == output"]
             }
@@ -164,7 +164,7 @@ proc fabulous::loads { pin cell_units } {
 
 # Cuts the connections between units that go "down" or "up" in rank. With
 # budget, the pins on either side of each cut become endpoints and startpoints.
-proc fabulous::cut_loops { direction budget } {
+proc fabulous::cut_loops {direction budget} {
     variable cells
     set cell_units [fabulous::cell_units]
     set ranks [dict create]
@@ -174,34 +174,34 @@ proc fabulous::cut_loops { direction budget } {
     set start_units [dict create]
     set unit_outputs [dict create]
     dict for { name unit } $cell_units {
-        if { $unit eq "" || $unit eq "register" } {
+        if {$unit eq "" || $unit eq "register"} {
             continue
         }
-        if { ![dict exists $ranks $unit] } {
+        if {![dict exists $ranks $unit]} {
             dict set ranks $unit [fabulous::rank $unit]
         }
         set rank [dict get $ranks $unit]
         foreach pin [get_pins -of_objects [dict get $cells $name] -filter "direction == output"] {
             set cut 0
             foreach { load load_unit } [fabulous::loads $pin $cell_units] {
-                if { $load_unit eq $unit } {
+                if {$load_unit eq $unit} {
                     continue
                 }
                 dict set unit_outputs $unit $pin 1
-                if { $load_unit eq "register" } {
+                if {$load_unit eq "register"} {
                     continue
                 }
-                if { ![dict exists $ranks $load_unit] } {
+                if {![dict exists $ranks $load_unit]} {
                     dict set ranks $load_unit [fabulous::rank $load_unit]
                 }
-                set down [expr { [string compare $rank [dict get $ranks $load_unit]] > 0 }]
-                if { $down == ($direction eq "down") } {
+                set down [expr {[string compare $rank [dict get $ranks $load_unit]] > 0}]
+                if {$down == ($direction eq "down")} {
                     lappend cut_pins $load
                     dict set start_units $load_unit 1
                     set cut 1
                 }
             }
-            if { $cut } {
+            if {$cut} {
                 lappend end_pins $pin
             }
         }
@@ -209,13 +209,13 @@ proc fabulous::cut_loops { direction budget } {
 
     puts "fabulous: cutting [llength $cut_pins] connections that go $direction in rank"
     set_disable_timing $cut_pins
-    if { !$budget } {
+    if {!$budget} {
         return
     }
 
     set start_pins []
     foreach unit [dict keys $start_units] {
-        if { [dict exists $unit_outputs $unit] } {
+        if {[dict exists $unit_outputs $unit]} {
             lappend start_pins {*}[dict keys [dict get $unit_outputs $unit]]
         }
     }
