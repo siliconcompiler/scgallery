@@ -46,6 +46,11 @@ Ethmac
 
 .. automodule:: scgallery.designs.ethmac.ethmac
 
+FABulous
+---------
+
+.. automodule:: scgallery.designs.fabulous.fabulous
+
 GCD
 ---------
 

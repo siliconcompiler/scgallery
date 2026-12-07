@@ -10,6 +10,7 @@ from .cva6.cva6 import CVA6Design
 from .darkriscv.darkriscv import DarkSOCVDesign
 from .dynamic_node.dynamic_node import DynamicNodeDesign
 from .ethmac.ethmac import EthmacDesign
+from .fabulous.fabulous import FABulousDesign
 from .fazyrv.fazyrv import FazyRVDesign
 from .gcd.gcd import GCDDesign
 from .heartbeat.heartbeat import HeartbeatDesign
@@ -38,6 +39,7 @@ __all__ = [
     "DarkSOCVDesign",
     "DynamicNodeDesign",
     "EthmacDesign",
+    "FABulousDesign",
     "FazyRVDesign",
     "GCDDesign",
     "HeartbeatDesign",
