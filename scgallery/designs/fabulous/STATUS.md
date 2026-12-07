@@ -1,9 +1,9 @@
 # FABulous design: status as of 2026-12-07
 
-Work in progress. Seven of the eight targets go through the whole flow locally; gt2n was stopped
-in detailed routing. Setup is met on nangate45 and asap7 only; the clock periods of the other
-five have not been loosened yet. Not in the gallery CI matrix yet; a CI run of just this design
-decides which targets go in (see "CI"). This note is for whoever picks it up next.
+Work in progress. In a CI run of just this design, seven of the eight targets finished in 14-49
+minutes, well inside the 2 hour job timeout; gt2n ran out of memory in detailed routing and stays
+out of the CI matrix (see "CI"). Setup is met on asap7 only; the other periods have not been
+loosened yet. This note is for whoever picks it up next.
 
 ## What is here
 
@@ -27,34 +27,69 @@ decides which targets go in (see "CI"). This note is for whoever picks it up nex
 - `constraints/*.sdc`: periods are 0% minimums from synthesis timing in `run` mode, one stock ABC
   run per target, all computed with the current cut sets (the tighten-clock skill with
   `-time_resets`, so it keeps the design's `run` mode). With timing repair off, routing adds delay
-  nothing recovers, so five targets miss setup at these periods (below).
+  nothing recovers, so most targets miss setup at these periods (below).
 
-## Where it stands
+## CI
 
-Full flow, sum of task times. nangate45 and asap7 ran on their own; the other six ran three at a
-time on a 30 GB machine that was short of memory, so their times are high. Slack and periods are
-in ns (asap7 and gt2n: ps).
+Rule: a target goes in the CI matrix if it finishes within the gallery jobs' 2 hour timeout on the
+default GitHub runner (about 16 GB); otherwise it stays out, with the reason recorded here and in
+the matrix's `skip` field.
+
+"Run Gallery Designs" with `designs: fabulous`, run 47906468698 (2026-12-07, OpenROAD
+`26Q4-3009-gd0bead1168`). Job time includes about 3 minutes of setup. Slack and periods are in ns
+(asap7 and gt2n periods: ps).
+
+| target | in matrix | period | job time | setup slack | hold slack | DRC | design rule violations | peak memory |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| nangate45 | yes | 3.41 | 14 min | -0.924 | +0.059 | 0 | 6 | 2.9 GB |
+| ics55 | yes | 11.1 | 17 min | -2.24 | +0.068 | 0 | 129 | 3.1 GB |
+| gf180 7t | yes | 49.6 | 26 min | -14.1 | +0.347 | 0 | 128 | 9.0 GB |
+| asap7 | yes | 3,020 | 28 min | +0.395 | +0.031 | 0 | 1,538 | 5.2 GB |
+| ihp130 | yes | 8.85 | 28 min | -8.07 | +0.092 | 0 | 16 | 1.5 GB |
+| sky130hd | yes | 89.8 | 47 min | -7.42 | +0.221 | 0 | 136 | 1.6 GB |
+| gf180 9t | yes | 37.3 | 49 min | -25.1 | +0.307 | 0 | 106 | 8.9 GB |
+| gt2n | **no**: task ran out of memory | 1,810 | 11 min, failed | | | | | ran out |
+
+gt2n's matrix entry in siliconcompiler's `.github/workflows/config/gallery_designs.json`, in the
+form the other out-of-memory targets use:
+
+```json
+{"cache": false, "design": "fabulous", "remote": false, "skip": "Task ran out of memory",
+ "skip_class": "resource", "target": "gt2n_6t_w31"}
+```
+
+- **The worst setup paths are real**, not tool garbage: chains of 70-130 mux stages through the
+  routing, from a cut point in tile X1Y3 (bottom left) to one in X3Y1 (top right), the longest
+  run the rank order allows. With no timing-driven placement or timing repair, their delay is
+  whatever the placement gives, so it moves between OpenROAD builds: against the local runs
+  below (OpenROAD 26Q4-2499), nangate45 went from +0.08 to -0.92, ihp130 from -2.5 to -8.1 and
+  gf180 7t from -25.9 to -14.1.
+- **Periods not loosened yet.** The gallery's correction, adding |WNS| / (1 - clk_io_pct) to the
+  period, gives from this run: nangate45 4.57, ics55 14.0, gf180 7t 67.3, ihp130 19.0, sky130hd
+  99.1, gf180 9t 68.8; asap7 meets. Given the swings above, the next OpenROAD build may miss
+  again.
+- **gt2n**: SiliconCompiler stopped `route.detailed` at 99.1% memory, 10 minutes into the job.
+  Locally it peaked at 22 GB and still had about 3,200 routing violations after its second
+  optimization pass.
+
+## Local runs
+
+Full flow, sum of task times, OpenROAD 26Q4-2499. nangate45 and asap7 ran on their own; the other
+six ran three at a time on a 30 GB machine that was short of memory, so their times are high.
 
 | target | period | runtime | setup slack | hold slack | DRC | design rule violations |
 | --- | --- | --- | --- | --- | --- | --- |
 | nangate45 | 3.41 | 8.2 min | +0.077 | +0.058 | 0 | 9 max cap (up to 6 fF over) |
-| asap7 | 3,020 | 19.4 min | +101 | +31 | 0 | 1,813 max slew, mostly configuration latch D pins on the frame data nets (474 ps against 320 ps) |
+| asap7 | 3,020 | 19.4 min | +101 ps | +31 ps | 0 | 1,813 max slew, mostly configuration latch D pins on the frame data nets (474 ps against 320 ps) |
 | ihp130 | 8.85 | 36.2 min | -2.52 | +0.091 | 0 | 15 max fanout |
 | ics55 | 11.1 | 40.7 min | -1.87 | +0.067 | 0 | 89 max slew, 47 max cap |
 | sky130hd | 89.8 | 49.1 min | -7.37 | +0.22 | 0 | 56 max slew, 2 max cap |
 | gf180 7t | 49.6 | 47.9 min | -25.9 | +0.35 | 0 | 181 max slew, 31 max cap |
 | gf180 9t | 37.3 | 57.4 min | -19.7 | +0.31 | 0 | 4 max cap |
-| gt2n | 1,810 | stopped | +43 (global route) | +14 (global route) | | |
+| gt2n | 1,810 | stopped | +43 ps (global route) | +14 ps (global route) | | |
 
 - **Detailed routing is most of the runtime** on the slow targets: 42 of sky130's 49 minutes (21
   of them antenna repair), 37 of gf180 9t's 57. Synthesis takes 0.5-2 minutes, placement 2-8.
-- **gt2n**: detailed routing peaked at 22 GB and still had about 3,200 violations after its
-  second optimization pass; it was stopped there.
-- **Setup misses** run from 8% of the period (sky130) to about 50% (both gf180 libraries). On
-  gf180 7t the worst path is a long LUT chain with a fanout-39 LUT output. The gallery's usual
-  correction is to add |WNS| / (1 - clk_io_pct) to the period: sky130 99.1, ihp130 12.1, ics55
-  13.5, gf180 7t 82.0, gf180 9t 62.0. Not applied yet: the CI tool image may time differently from
-  the local tools, so take WNS from the CI run.
 - **Design rule violations** are left from routing: on gf180 7t they are switch matrix nets inside
   a tile where one mux output fans out to many mux inputs (8.1 ns routed against a 7.0 ns limit;
   `place.repair_design`'s estimate was under the limit).
@@ -65,12 +100,6 @@ minutes before it was stopped.
 `cleanup.clean` removes the configuration latches' unused QN copies (FABulous's behavioural
 `config_latch` infers one latch per output): 10,206 latches after synthesis, 5,886 after.
 Registers: 6,382 on every target.
-
-## CI
-
-Rule: a target goes in the CI matrix if it finishes within the gallery jobs' 2 hour timeout on the
-default GitHub runner; otherwise it stays out, with the reason recorded here. A run of just this
-design ("Run Gallery Designs", `designs: fabulous`) is pending.
 
 ## Choices made because of tool defects
 
@@ -111,9 +140,10 @@ whole:
 
 ## Next steps
 
-1. **Periods and the CI matrix**: from the CI run, loosen the periods that miss setup, add the
-   targets that finish to `.github/workflows/config/gallery_designs.json` in the siliconcompiler
-   repo (the gallery workflows read the matrix from there), and record why the others are out.
+1. **Periods and the CI matrix**: decide on the loosened periods (under "CI"). Once this design
+   is on scgallery's main, add its eight entries to `.github/workflows/config/gallery_designs.json`
+   in the siliconcompiler repo (the gallery workflows read the matrix from there), with gt2n
+   skipped as shown under "CI".
 2. **asap7's frame data slews**: the frame data nets fan out to every configuration latch in a
    row; try a slew margin in `place.repair_design` (`OpenROADRSZDRVParameter`) or a post-route
    design rule repair.
