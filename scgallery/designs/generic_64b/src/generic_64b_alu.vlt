@@ -1,0 +1,6 @@
+`verilator_config
+
+// The ALU mixes operand widths on purpose: the 4-bit mode is xored into a
+// 6-bit shift amount, and a 3-bit rotate distance is subtracted from 64.
+lint_off -rule WIDTHEXPAND -file "*/generic_64b_alu.sv" -lines 70
+lint_off -rule WIDTHEXPAND -file "*/generic_64b_alu.sv" -lines 76
