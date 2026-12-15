@@ -197,3 +197,14 @@ def test_set_unset_clean():
 def test_set_jobname_suffix():
     gallery = Gallery()
     gallery.set_jobname_suffix('testing')
+
+
+@pytest.mark.parametrize("group,suffix", [("sdc", ""), ("sdc_fast", "_sdc_fast")])
+def test_sdc_group_jobname(group, suffix):
+    gallery = Gallery()
+    gallery.set_sdcfileset_group(group)
+    project, valid = gallery._Gallery__setup_design("heartbeat", "freepdk45_nangate45")
+    assert valid
+    gallery._Gallery__setup_run_chip(project)
+    assert project.option.get_jobname() == f"freepdk45_nangate45{suffix}"
+    assert project.get("option", "fileset") == ["rtl", f"{group}.nangate45"]

@@ -57,6 +57,8 @@ class MocarabeDesign(GalleryDesign):
                     ("sky130hd", "sky130hd")):
                 with self.active_fileset(f"sdc.{lib}"):
                     self.add_file(f"constraints/{sdc}.sdc")
+                with self.active_fileset(f"sdc_fast.{lib}"):
+                    self.add_file(f"constraints/{sdc}-fast.sdc")
 
             # the mode constraints name only ports and design cells, so one file
             # serves every target

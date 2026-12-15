@@ -22,6 +22,15 @@ Utilize the same python environment as SiliconCompiler.
     sc-gallery -target asap7_demo  # Will run all designs supported on asap7
     sc-gallery  # Will run all designs on all targets
 
+# To run with the fast constraints:
+
+    sc-gallery -sdc_group sdc_fast -design sha512  # Uses <library>-fast.sdc in place of <library>.sdc
+
+Each `constraints/<library>-fast.sdc` is a copy of `<library>.sdc` with the clock period set to the tightest period that synthesis timing reached with any ABC script, at no margin.
+Where the gallery CI already meets a tighter period after routing, the fast SDC keeps that period.
+The default synthesis script does not reach most of these periods, so they are meant for a synthesis flow that does, such as one in a private gallery.
+Runs of the fast constraints get `_sdc_fast` added to their job names.
+
 # Extending with proprietary design and technologies:
 
     sc-gallery -gallery private.gallery -design aes  # Will run on all supported targets in your private gallery
@@ -40,7 +49,7 @@ Utilize the same python environment as SiliconCompiler.
 ## To add a design:
 1. Create a folder with the design name (\<design\>) in scgallery/designs
 2. add source files to scgallery/designs/\<design\>/src
-3. add constraints to scgallery/designs/\<design\>/constraints (using the name of the library it is associated with)
+3. add constraints to scgallery/designs/\<design\>/constraints (using the name of the library it is associated with), and optionally a \<library\>-fast.sdc twin for `-sdc_group sdc_fast`
 4. create scgallery/designs/\<design\>/\<design\>.py
 5. add the design to [scgallery/designs/\_\_init\_\_.py](scgallery/designs/__init__.py)
 

@@ -27,7 +27,7 @@ from siliconcompiler.targets import asap7_demo
 class _Generic64bDesign(GalleryDesign):
     '''
     Shared setup: the RTL is src/<name>.sv and the SDCs are in
-    constraints/<short>/, one per target library.
+    constraints/<short>/, one per target library, each with a -fast twin.
     '''
 
     def __init__(self, name: str, short: str):
@@ -50,6 +50,8 @@ class _Generic64bDesign(GalleryDesign):
                     ("sky130hd", "sky130hd")):
                 with self.active_fileset(f"sdc.{lib}"):
                     self.add_file(f"constraints/{short}/{sdc}.sdc")
+                with self.active_fileset(f"sdc_fast.{lib}"):
+                    self.add_file(f"constraints/{short}/{sdc}-fast.sdc")
 
 
 class Generic64bALUDesign(_Generic64bDesign):

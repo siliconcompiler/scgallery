@@ -67,26 +67,50 @@ class DataVault(GalleryDesign, _Base):
             with self.active_fileset("sdc.asap7sc7p5t_rvt"):
                 self.add_file("constraints/datavault/asap7sc7p5t_rvt.sdc")
 
+            with self.active_fileset("sdc_fast.asap7sc7p5t_rvt"):
+                self.add_file("constraints/datavault/asap7sc7p5t_rvt-fast.sdc")
+
             with self.active_fileset("sdc.gt2n_stdcells_w31_svt"):
                 self.add_file("constraints/datavault/gt2n_stdcells_w31_svt.sdc")
+
+            with self.active_fileset("sdc_fast.gt2n_stdcells_w31_svt"):
+                self.add_file("constraints/datavault/gt2n_stdcells_w31_svt-fast.sdc")
 
             with self.active_fileset("sdc.gf180mcu_fd_sc_mcu7t5v0_5LM"):
                 self.add_file("constraints/datavault/gf180mcu_fd_sc_mcu7t5v0.sdc")
 
+            with self.active_fileset("sdc_fast.gf180mcu_fd_sc_mcu7t5v0_5LM"):
+                self.add_file("constraints/datavault/gf180mcu_fd_sc_mcu7t5v0-fast.sdc")
+
             with self.active_fileset("sdc.gf180mcu_fd_sc_mcu9t5v0_5LM"):
                 self.add_file("constraints/datavault/gf180mcu_fd_sc_mcu9t5v0.sdc")
+
+            with self.active_fileset("sdc_fast.gf180mcu_fd_sc_mcu9t5v0_5LM"):
+                self.add_file("constraints/datavault/gf180mcu_fd_sc_mcu9t5v0-fast.sdc")
 
             with self.active_fileset("sdc.ics55_stdcell_r"):
                 self.add_file("constraints/datavault/ics55_stdcell_r.sdc")
 
+            with self.active_fileset("sdc_fast.ics55_stdcell_r"):
+                self.add_file("constraints/datavault/ics55_stdcell_r-fast.sdc")
+
             with self.active_fileset("sdc.nangate45"):
                 self.add_file("constraints/datavault/nangate45.sdc")
+
+            with self.active_fileset("sdc_fast.nangate45"):
+                self.add_file("constraints/datavault/nangate45-fast.sdc")
 
             with self.active_fileset("sdc.sg13g2_stdcell_1p2"):
                 self.add_file("constraints/datavault/sg13g2_stdcell.sdc")
 
+            with self.active_fileset("sdc_fast.sg13g2_stdcell_1p2"):
+                self.add_file("constraints/datavault/sg13g2_stdcell-fast.sdc")
+
             with self.active_fileset("sdc.sky130hd"):
                 self.add_file("constraints/datavault/sky130hd.sdc")
+
+            with self.active_fileset("sdc_fast.sky130hd"):
+                self.add_file("constraints/datavault/sky130hd-fast.sdc")
 
         self.add_target_setup("freepdk45_nangate45", self.setup_freepdk45)
         self.add_target_setup("gt2n_6t_w31", self.setup_gt2n)
@@ -162,26 +186,50 @@ class KeyVault(GalleryDesign, _Base):
             with self.active_fileset("sdc.asap7sc7p5t_rvt"):
                 self.add_file("constraints/keyvault/asap7sc7p5t_rvt.sdc")
 
+            with self.active_fileset("sdc_fast.asap7sc7p5t_rvt"):
+                self.add_file("constraints/keyvault/asap7sc7p5t_rvt-fast.sdc")
+
             with self.active_fileset("sdc.gt2n_stdcells_w31_svt"):
                 self.add_file("constraints/keyvault/gt2n_stdcells_w31_svt.sdc")
+
+            with self.active_fileset("sdc_fast.gt2n_stdcells_w31_svt"):
+                self.add_file("constraints/keyvault/gt2n_stdcells_w31_svt-fast.sdc")
 
             with self.active_fileset("sdc.gf180mcu_fd_sc_mcu7t5v0_5LM"):
                 self.add_file("constraints/keyvault/gf180mcu_fd_sc_mcu7t5v0.sdc")
 
+            with self.active_fileset("sdc_fast.gf180mcu_fd_sc_mcu7t5v0_5LM"):
+                self.add_file("constraints/keyvault/gf180mcu_fd_sc_mcu7t5v0-fast.sdc")
+
             with self.active_fileset("sdc.gf180mcu_fd_sc_mcu9t5v0_5LM"):
                 self.add_file("constraints/keyvault/gf180mcu_fd_sc_mcu9t5v0.sdc")
+
+            with self.active_fileset("sdc_fast.gf180mcu_fd_sc_mcu9t5v0_5LM"):
+                self.add_file("constraints/keyvault/gf180mcu_fd_sc_mcu9t5v0-fast.sdc")
 
             with self.active_fileset("sdc.ics55_stdcell_r"):
                 self.add_file("constraints/keyvault/ics55_stdcell_r.sdc")
 
+            with self.active_fileset("sdc_fast.ics55_stdcell_r"):
+                self.add_file("constraints/keyvault/ics55_stdcell_r-fast.sdc")
+
             with self.active_fileset("sdc.nangate45"):
                 self.add_file("constraints/keyvault/nangate45.sdc")
+
+            with self.active_fileset("sdc_fast.nangate45"):
+                self.add_file("constraints/keyvault/nangate45-fast.sdc")
 
             with self.active_fileset("sdc.sg13g2_stdcell_1p2"):
                 self.add_file("constraints/keyvault/sg13g2_stdcell.sdc")
 
+            with self.active_fileset("sdc_fast.sg13g2_stdcell_1p2"):
+                self.add_file("constraints/keyvault/sg13g2_stdcell-fast.sdc")
+
             with self.active_fileset("sdc.sky130hd"):
                 self.add_file("constraints/keyvault/sky130hd.sdc")
+
+            with self.active_fileset("sdc_fast.sky130hd"):
+                self.add_file("constraints/keyvault/sky130hd-fast.sdc")
 
         self.add_target_setup("freepdk45_nangate45", self.setup_freepdk45)
         self.add_target_setup("gt2n_6t_w31", self.setup_gt2n)
@@ -277,26 +325,50 @@ class SHA512(GalleryDesign, _Base):
             with self.active_fileset("sdc.asap7sc7p5t_rvt"):
                 self.add_file("constraints/sha512/asap7sc7p5t_rvt.sdc")
 
+            with self.active_fileset("sdc_fast.asap7sc7p5t_rvt"):
+                self.add_file("constraints/sha512/asap7sc7p5t_rvt-fast.sdc")
+
             with self.active_fileset("sdc.gt2n_stdcells_w31_svt"):
                 self.add_file("constraints/sha512/gt2n_stdcells_w31_svt.sdc")
+
+            with self.active_fileset("sdc_fast.gt2n_stdcells_w31_svt"):
+                self.add_file("constraints/sha512/gt2n_stdcells_w31_svt-fast.sdc")
 
             with self.active_fileset("sdc.gf180mcu_fd_sc_mcu7t5v0_5LM"):
                 self.add_file("constraints/sha512/gf180mcu_fd_sc_mcu7t5v0.sdc")
 
+            with self.active_fileset("sdc_fast.gf180mcu_fd_sc_mcu7t5v0_5LM"):
+                self.add_file("constraints/sha512/gf180mcu_fd_sc_mcu7t5v0-fast.sdc")
+
             with self.active_fileset("sdc.gf180mcu_fd_sc_mcu9t5v0_5LM"):
                 self.add_file("constraints/sha512/gf180mcu_fd_sc_mcu9t5v0.sdc")
+
+            with self.active_fileset("sdc_fast.gf180mcu_fd_sc_mcu9t5v0_5LM"):
+                self.add_file("constraints/sha512/gf180mcu_fd_sc_mcu9t5v0-fast.sdc")
 
             with self.active_fileset("sdc.ics55_stdcell_r"):
                 self.add_file("constraints/sha512/ics55_stdcell_r.sdc")
 
+            with self.active_fileset("sdc_fast.ics55_stdcell_r"):
+                self.add_file("constraints/sha512/ics55_stdcell_r-fast.sdc")
+
             with self.active_fileset("sdc.nangate45"):
                 self.add_file("constraints/sha512/nangate45.sdc")
+
+            with self.active_fileset("sdc_fast.nangate45"):
+                self.add_file("constraints/sha512/nangate45-fast.sdc")
 
             with self.active_fileset("sdc.sg13g2_stdcell_1p2"):
                 self.add_file("constraints/sha512/sg13g2_stdcell.sdc")
 
+            with self.active_fileset("sdc_fast.sg13g2_stdcell_1p2"):
+                self.add_file("constraints/sha512/sg13g2_stdcell-fast.sdc")
+
             with self.active_fileset("sdc.sky130hd"):
                 self.add_file("constraints/sha512/sky130hd.sdc")
+
+            with self.active_fileset("sdc_fast.sky130hd"):
+                self.add_file("constraints/sha512/sky130hd-fast.sdc")
 
         self.add_target_setup("freepdk45_nangate45", self.setup_freepdk45)
         self.add_target_setup("gt2n_6t_w31", self.setup_gt2n)
