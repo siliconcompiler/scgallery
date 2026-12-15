@@ -661,9 +661,7 @@ Designs: {designs_help}
         parser.add_argument('-sdc_group',
                             type=str,
                             metavar='<group>',
-                            help='Name of the SDC group to use: sdc, or sdc_fast for '
-                                 'the tightest periods synthesis timing reached with any '
-                                 'ABC script',
+                            help='Name of the SDC group to use: sdc or sdc_fast',
                             default="sdc")
 
         parser.add_argument('-path',
