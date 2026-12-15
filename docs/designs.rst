@@ -56,6 +56,11 @@ GCD
 
 .. automodule:: scgallery.designs.gcd.gcd
 
+Generic 64-bit ALU and DSP
+--------------------------
+
+.. automodule:: scgallery.designs.generic_64b.generic_64b
+
 Heartbeat
 ---------
 

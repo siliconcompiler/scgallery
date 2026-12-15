@@ -13,6 +13,7 @@ from .ethmac.ethmac import EthmacDesign
 from .fabulous.fabulous import FABulousDesign
 from .fazyrv.fazyrv import FazyRVDesign
 from .gcd.gcd import GCDDesign
+from .generic_64b.generic_64b import Generic64bALUDesign, Generic64bDSPDesign
 from .heartbeat.heartbeat import HeartbeatDesign
 from .ibex.ibex import IBEXDesign
 from .jpeg.jpeg import JPEGDesign
@@ -42,6 +43,8 @@ __all__ = [
     "FABulousDesign",
     "FazyRVDesign",
     "GCDDesign",
+    "Generic64bALUDesign",
+    "Generic64bDSPDesign",
     "HeartbeatDesign",
     "IBEXDesign",
     "JPEGDesign",
