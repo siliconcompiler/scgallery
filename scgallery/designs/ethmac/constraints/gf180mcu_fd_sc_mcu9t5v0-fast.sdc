@@ -14,7 +14,7 @@ set mtx_non_clock_inputs [lsearch -inline -all -not -exact [all_inputs] $tx_clk_
 set_input_delay [expr {$tx_clk_period * $clk_io_pct}] -clock mtx_clk_pad_i $mtx_non_clock_inputs
 set_output_delay [expr {$tx_clk_period * $clk_io_pct}] -clock mtx_clk_pad_i [all_outputs]
 
-set rx_clk_period 8.29
+set rx_clk_period 7.71
 set rx_clk_port [get_ports mrx_clk_pad_i]
 create_clock -name mrx_clk_pad_i -period $rx_clk_period $rx_clk_port
 set mrx_non_clock_inputs [lsearch -inline -all -not -exact [all_inputs] $rx_clk_port]
