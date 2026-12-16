@@ -326,6 +326,10 @@ class Gallery:
             mainlib = project.get('asic', 'mainlib')
             project.add_fileset(f"{self.__sdc_group}.{mainlib}")
             jobname = f"{pdk}_{mainlib}"
+            if self.__sdc_group != "sdc":
+                # keep runs of another SDC group, such as sdc_fast, apart from
+                # the default runs
+                jobname += f"_{self.__sdc_group}"
         else:
             jobname = "lint"
 
@@ -657,7 +661,7 @@ Designs: {designs_help}
         parser.add_argument('-sdc_group',
                             type=str,
                             metavar='<group>',
-                            help='Name of the SDC group to use',
+                            help='Name of the SDC group to use: sdc or sdc_fast',
                             default="sdc")
 
         parser.add_argument('-path',
